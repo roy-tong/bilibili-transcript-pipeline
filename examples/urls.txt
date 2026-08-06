@@ -1,0 +1,4 @@
+# One public Bilibili URL or BV id per line.
+# Replace these placeholders before running the batch command.
+BVxxxxxxxxxx
+BVyyyyyyyyyy

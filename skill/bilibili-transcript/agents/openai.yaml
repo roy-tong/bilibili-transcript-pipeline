@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bilibili Transcript"
+  short_description: "Turn Bilibili videos into timestamped transcripts"
+  brand_color: "#00A1D6"
+  default_prompt: "Use $bilibili-transcript to turn these Bilibili links into timestamped Markdown and SRT transcripts."

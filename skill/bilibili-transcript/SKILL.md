@@ -1,0 +1,65 @@
+---
+name: bilibili-transcript
+description: Turn public Bilibili videos or BV ids into timestamped Markdown, SRT, and JSON with the bili-transcript CLI. Use when the user asks to download permitted Bilibili audio, transcribe or translate Bilibili videos, process a batch of Bilibili links, create subtitles, or resume an existing Bilibili transcription job.
+---
+
+# Bilibili Transcript
+
+Use the repository's `bili-transcript` CLI as the single execution path. It fetches public video metadata and audio, normalizes audio, runs MLX Whisper locally, and writes reviewable outputs without persisting signed media URLs.
+
+## Boundaries
+
+- Process only content that is publicly reachable without bypassing login, paywalls, CAPTCHA, geographic restrictions, or other access controls.
+- Treat the user's request and supplied links as authorization to process only the named material, not unrelated content.
+- Do not publish downloaded media or machine transcripts unless the user separately authorizes publication and has the necessary rights.
+- Describe the output as machine-generated. Recommend checking names, numbers, and quotations against the source.
+
+## Workflow
+
+1. Confirm the input is a Bilibili URL or BV id. For a batch, place one item per line in a UTF-8 text file.
+2. Check the runtime before the first job:
+
+   ```bash
+   bili-transcript doctor
+   ```
+
+3. Run the smallest command that satisfies the request:
+
+   ```bash
+   bili-transcript transcribe "BILIBILI_URL" --out-dir "OUTPUT_DIR"
+   ```
+
+4. For multiple links, pass them together or use a batch file:
+
+   ```bash
+   bili-transcript batch "urls.txt" --out-dir "OUTPUT_DIR"
+   ```
+
+5. Inspect `manifest.json` and each video's `summary.*.json`. Report the Markdown, SRT, and ASR JSON paths to the user.
+6. If a run is interrupted, rerun the same command. Matching ASR output is reused. Use `--force` only when the user wants a fresh run or parameters changed unexpectedly.
+
+## Choose Parameters
+
+- Default Chinese transcription: `--language zh --task transcribe`.
+- Automatic source-language detection: `--language auto`.
+- Speech-to-English translation: `--task translate`; clarify that this is Whisper translation, not human post-editing.
+- Proper nouns: pass a short `--initial-prompt` containing only relevant names and terms.
+- Word-level timing and silence hallucination suppression: add `--word-timestamps` when timing precision matters.
+- Retain intermediate audio only when needed: add `--keep-audio`. Otherwise the CLI removes it after successful output generation.
+- Change the default model with `--model` only when speed, memory, or accuracy requirements justify it.
+
+## Missing CLI
+
+If `bili-transcript` is unavailable, do not invent a replacement pipeline. Point to the repository installation command or, when the user has authorized setup, install the CLI from the repository with the `mlx` extra. Run `doctor` again before processing content.
+
+## Expected Outputs
+
+Each video directory contains:
+
+- `metadata.json`: stable public metadata only
+- `transcript.md` or `translation.en.md`: timestamped text
+- `transcript.srt` or `translation.en.srt`: subtitle format
+- `transcript.asr.json` or `translation.en.asr.json`: complete ASR result and runtime configuration
+- `summary.transcribe.json` or `summary.translate.json`: concise output index
+
+The root output directory contains `manifest.json` for the whole batch.
