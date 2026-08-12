@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-08-12
+
+- Separated video and transcript content from Agent control instructions.
+- Added explicit prompt-injection handling for research workflows that pass transcripts to another Agent.
+
 ## 0.2.0 — 2026-08-12
 
 - Moved the Agent Skill to the standard `skills/bilibili-transcript` discovery path.
