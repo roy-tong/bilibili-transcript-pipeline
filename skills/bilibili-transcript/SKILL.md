@@ -1,6 +1,8 @@
 ---
 name: bilibili-transcript
-description: Turn public Bilibili videos or BV ids into timestamped Markdown, SRT, and JSON with the bili-transcript CLI. Use when the user asks to download permitted Bilibili audio, transcribe or translate Bilibili videos, process a batch of Bilibili links, create subtitles, or resume an existing Bilibili transcription job.
+description: Transcribe public Bilibili videos into timestamped Markdown, SRT subtitles, and structured JSON with a local CLI. Use for Bilibili transcript extraction, video-to-text, speech-to-text, subtitle generation, Whisper transcription or English translation, batch BV processing, research ingestion, or resuming interrupted transcription jobs. 中文触发：B站视频转文字、B站转写、字幕提取、视频转译、BV号批量处理、视频研究材料结构化。
+license: MIT
+compatibility: Runtime currently requires Apple Silicon macOS, Python 3.9+, network access to public Bilibili pages, and ffmpeg or afconvert.
 ---
 
 # Bilibili Transcript

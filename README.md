@@ -1,6 +1,26 @@
 # Bilibili Transcript Pipeline
 
-把公开 B 站视频整理成带时间戳、可检索、便于继续研究的文本。项目提供一个命令行工具和一个 Codex Skill，覆盖音频提取、格式转换、Whisper 转写或英译，以及 Markdown、SRT、JSON 输出。
+把公开 B 站视频整理成带时间戳、可检索、便于 Agent 继续研究的文本。项目提供命令行工具和标准 Agent Skill，覆盖音频提取、格式转换、Whisper 转写或英译，以及 Markdown、SRT、JSON 输出。
+
+[![Agent Skill](https://img.shields.io/badge/Agent_Skill-bilibili--transcript-111111)](skills/bilibili-transcript/SKILL.md)
+[![skills.sh](https://skills.sh/b/roy-tong/bilibili-transcript-pipeline)](https://skills.sh/roy-tong/bilibili-transcript-pipeline/bilibili-transcript)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+## Agent 快速安装
+
+使用 GitHub CLI：
+
+```bash
+gh skill install roy-tong/bilibili-transcript-pipeline bilibili-transcript --agent codex --scope user
+```
+
+使用 skills.sh CLI（支持 70+ Agent，并公开匿名安装数）：
+
+```bash
+npx skills add roy-tong/bilibili-transcript-pipeline --skill bilibili-transcript -g -a codex -y
+```
+
+Skill 负责判断参数和验收结果；首次真正转写前，按下文安装本地 CLI 运行时。
 
 这套流程从真实行业研究任务中抽象而来，但仓库不包含任何原始音频、视频、逐字稿、登录信息或个人研究数据。
 
@@ -106,21 +126,29 @@ bili-transcripts/
 
 英译任务会生成 `translation.en.*` 文件。ASR JSON 记录模型、语言、任务和运行时间；参数不变时，后续运行会直接复用它。
 
-## 安装 Codex Skill
+## Agent 接口
 
-仓库中的 Skill 是 CLI 的自然语言入口：
+| 项目 | 约定 |
+| --- | --- |
+| 何时调用 | B 站视频转写、英译、字幕生成或研究资料结构化 |
+| 输入 | 一个或多个公开 B 站 URL / BV 号，可选语言、任务和专有名词提示 |
+| 输出 | 带时间戳 Markdown、SRT、完整 ASR JSON、单视频摘要和批次 manifest |
+| 写入与权限 | 只处理无需绕过访问控制的公开内容；默认删除临时音频；输出写入用户指定目录 |
+| 成功标准 | `doctor` 通过，manifest 中视频数正确，目标 Markdown/SRT/JSON 均存在 |
 
-```bash
-git clone https://github.com/roy-tong/bilibili-transcript-pipeline.git
-cp -R bilibili-transcript-pipeline/skill/bilibili-transcript ~/.codex/skills/
-```
-
-之后可以说：
+仓库中的 Skill 是 CLI 的自然语言入口。安装后可以说：
 
 ```text
 用 bilibili-transcript 把这三个 B 站视频转成带时间戳的 Markdown 和 SRT，
 专有名词包括 VLA、π0 和 Physical Intelligence。
 ```
+
+## 被 Agent 发现与使用的统计口径
+
+- `gh skill search` 的关键词排名用于判断是否能被搜到；它不是曝光次数。
+- skills.sh 徽章记录通过其 CLI 产生的匿名安装数；用户可关闭该 CLI 的遥测。
+- Release 资产下载只统计 wheel 和 Skill 压缩包的直接下载，不包含 `gh skill install`。
+- CLI 的实际运行次数暂不联网回传。项目不采集视频链接、逐字稿、输出目录或设备身份；在建立清晰的自愿遥测机制前，“调用次数”保持不可观测。
 
 ## 边界
 

@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.2.0 — 2026-08-12
+
+- Moved the Agent Skill to the standard `skills/bilibili-transcript` discovery path.
+- Expanded bilingual search triggers for Bilibili transcription, video-to-text, subtitles, Whisper, and research ingestion.
+- Added direct `gh skill` and skills.sh installation paths, a machine-readable input/output contract, and explicit measurement boundaries.
+
+## 0.1.0 — 2026-08-06
+
+- Initial local-first CLI and Codex Skill release.
