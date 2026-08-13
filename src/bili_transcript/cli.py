@@ -10,6 +10,7 @@ from typing import Iterable, List, Optional
 from . import __version__
 from .asr import DEFAULT_MODEL, mlx_available
 from .audio import converter_status
+from .demo import run_demo
 from .pipeline import PipelineOptions, process_many
 
 
@@ -43,6 +44,11 @@ def build_parser() -> argparse.ArgumentParser:
     add_pipeline_options(batch_parser)
 
     subparsers.add_parser("doctor", help="check runtime dependencies")
+    demo_parser = subparsers.add_parser(
+        "demo", help="write Markdown, SRT, JSON, and manifest outputs without network or ASR"
+    )
+    demo_parser.add_argument("--out-dir", default="bili-transcript-demo")
+    subparsers.add_parser("capabilities", help="show the machine-readable runtime contract")
     return parser
 
 
@@ -72,6 +78,30 @@ def run_doctor() -> int:
     return 0 if all(item[0] for item in checks) else 1
 
 
+def capabilities() -> dict:
+    converter_ok, converter = converter_status()
+    return {
+        "product": "bilibili-transcript-pipeline",
+        "version": __version__,
+        "interfaces": ["cli", "agent-skill"],
+        "commands": ["demo", "doctor", "transcribe", "batch"],
+        "first_success": {
+            "command": "bili-transcript demo --out-dir bili-transcript-demo",
+            "network_required": False,
+            "asr_required": False,
+            "outputs": ["markdown", "srt", "json", "manifest"],
+        },
+        "live_transcription": {
+            "network_required": True,
+            "platform": "Apple Silicon macOS",
+            "backend": "mlx-whisper",
+            "converter_ready": converter_ok,
+            "converter": converter,
+            "asr_ready": mlx_available(),
+        },
+    }
+
+
 def normalized_language(value: str) -> Optional[str]:
     return None if value.strip().lower() == "auto" else value.strip()
 
@@ -81,6 +111,12 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     args = parser.parse_args(list(argv) if argv is not None else None)
     if args.command == "doctor":
         return run_doctor()
+    if args.command == "capabilities":
+        print(json.dumps(capabilities(), ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "demo":
+        print(json.dumps(run_demo(Path(args.out_dir)), ensure_ascii=False, indent=2))
+        return 0
     try:
         sources = args.sources if args.command == "transcribe" else read_sources(Path(args.input_file))
         options = PipelineOptions(

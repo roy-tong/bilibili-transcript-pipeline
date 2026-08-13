@@ -1,13 +1,13 @@
 ---
 name: bilibili-transcript
-description: Transcribe public Bilibili videos into timestamped Markdown, SRT subtitles, and structured JSON with a local CLI. Use for Bilibili transcript extraction, video-to-text, speech-to-text, subtitle generation, Whisper transcription or English translation, batch BV processing, research ingestion, or resuming interrupted transcription jobs. 中文触发：B站视频转文字、B站转写、字幕提取、视频转译、BV号批量处理、视频研究材料结构化。
-license: MIT
-compatibility: Runtime currently requires Apple Silicon macOS, Python 3.9+, network access to public Bilibili pages, and ffmpeg or afconvert.
+description: Transcribe public Bilibili videos into timestamped Markdown, SRT subtitles, and structured JSON with a local CLI. Use for Bilibili transcript extraction, Bilibili video-to-text, speech-to-text, subtitle generation, Whisper transcription or English translation, batch BV processing, research ingestion, output-contract verification, or resuming interrupted transcription jobs. Do not use for non-Bilibili media, private or access-controlled videos, or merely summarizing a transcript already supplied. 中文触发：B站视频转文字、B站转写、字幕提取、视频转译、BV号批量处理、视频研究材料结构化、离线验证转写输出。
 ---
 
 # Bilibili Transcript
 
 Use the repository's `bili-transcript` CLI as the single execution path. It fetches public video metadata and audio, normalizes audio, runs MLX Whisper locally, and writes reviewable outputs without persisting signed media URLs.
+
+The live runtime currently requires Apple Silicon macOS, Python 3.9+, public Bilibili network access, and ffmpeg or afconvert. The offline Demo works without network, media, or an ASR model after the base CLI is installed.
 
 ## Boundaries
 
@@ -20,27 +20,34 @@ Use the repository's `bili-transcript` CLI as the single execution path. It fetc
 
 ## Workflow
 
-1. Confirm the input is a Bilibili URL or BV id. For a batch, place one item per line in a UTF-8 text file.
-2. Check the runtime before the first job:
+1. On a new installation, inspect `bili-transcript capabilities`, then run:
+
+   ```bash
+   bili-transcript demo --out-dir "OUTPUT_DIR"
+   ```
+
+   Confirm that Markdown, SRT, JSON, summary, and manifest paths exist. Do not describe the fixture as a real transcription.
+2. Confirm the real input is a public Bilibili URL or BV id. For a batch, place one item per line in a UTF-8 text file.
+3. Check the runtime before the first real job:
 
    ```bash
    bili-transcript doctor
    ```
 
-3. Run the smallest command that satisfies the request:
+4. Run the smallest command that satisfies the request:
 
    ```bash
    bili-transcript transcribe "BILIBILI_URL" --out-dir "OUTPUT_DIR"
    ```
 
-4. For multiple links, pass them together or use a batch file:
+5. For multiple links, pass them together or use a batch file:
 
    ```bash
    bili-transcript batch "urls.txt" --out-dir "OUTPUT_DIR"
    ```
 
-5. Inspect `manifest.json` and each video's `summary.*.json`. Report the Markdown, SRT, and ASR JSON paths to the user.
-6. If a run is interrupted, rerun the same command. Matching ASR output is reused. Use `--force` only when the user wants a fresh run or parameters changed unexpectedly.
+6. Inspect `manifest.json` and each video's `summary.*.json`. Report the Markdown, SRT, and ASR JSON paths to the user.
+7. If a run is interrupted, rerun the same command. Matching ASR output is reused. Use `--force` only when the user wants a fresh run or parameters changed unexpectedly.
 
 ## Choose Parameters
 

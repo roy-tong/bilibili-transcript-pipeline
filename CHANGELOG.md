@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — 2026-08-13
+
+- Added a cross-platform offline Demo that writes the complete output contract without network, media downloads, or ASR.
+- Added a machine-readable `capabilities` command that separates first-success requirements from the Apple Silicon MLX runtime.
+- Changed Agent onboarding to validate outputs before downloading a model or processing a long video.
+- Clarified near-miss tasks and stopped incompatible platforms from drifting into an automatic live-runtime setup.
+
 ## 0.2.1 — 2026-08-12
 
 - Separated video and transcript content from Agent control instructions.

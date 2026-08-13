@@ -5,7 +5,8 @@ from pathlib import Path
 
 from bili_transcript.asr import reusable_result, runtime_config
 from bili_transcript.bilibili import extract_bvid, public_metadata, safe_filename
-from bili_transcript.cli import normalized_language, read_sources
+from bili_transcript.cli import capabilities, normalized_language, read_sources
+from bili_transcript.demo import run_demo
 from bili_transcript.render import format_clock, render_srt
 
 
@@ -56,6 +57,21 @@ class CoreTests(unittest.TestCase):
             self.assertIsNotNone(reusable_result(path, expected))
             changed = dict(expected, task="translate")
             self.assertIsNone(reusable_result(path, changed))
+
+    def test_offline_demo_writes_the_public_output_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_demo(Path(directory))
+            for path in result["outputs"].values():
+                self.assertTrue(Path(path).is_file(), path)
+            manifest = json.loads(Path(result["outputs"]["manifest"]).read_text())
+        self.assertFalse(result["network_used"])
+        self.assertFalse(result["asr_used"])
+        self.assertEqual(1, len(manifest))
+
+    def test_capabilities_separates_demo_from_live_runtime(self):
+        result = capabilities()
+        self.assertFalse(result["first_success"]["network_required"])
+        self.assertEqual("Apple Silicon macOS", result["live_transcription"]["platform"])
 
 
 if __name__ == "__main__":

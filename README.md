@@ -1,10 +1,26 @@
-# Bilibili Transcript Pipeline
+# Bilibili Video to Transcript CLI
 
 把公开 B 站视频整理成带时间戳、可检索、便于 Agent 继续研究的文本。项目提供命令行工具和标准 Agent Skill，覆盖音频提取、格式转换、Whisper 转写或英译，以及 Markdown、SRT、JSON 输出。
 
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-bilibili--transcript-111111)](skills/bilibili-transcript/SKILL.md)
 [![skills.sh](https://skills.sh/b/roy-tong/bilibili-transcript-pipeline)](https://skills.sh/roy-tong/bilibili-transcript-pipeline/bilibili-transcript)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+## 先验证输出，再安装大模型
+
+首次成功不应该以下载模型、处理长视频和等待 ASR 为前提。基础安装后先运行离线 Demo；它不访问 B 站、不下载音频、也不调用 Whisper，但会生成与真实任务相同的 Markdown、SRT、ASR JSON、summary 和 manifest：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install "bilibili-transcript-pipeline @ git+https://github.com/roy-tong/bilibili-transcript-pipeline.git"
+bili-transcript capabilities
+bili-transcript demo --out-dir ./bili-transcript-demo
+```
+
+成功标准：命令返回 `network_used: false`、`asr_used: false`，且 `bili-transcript-demo/manifest.json` 和单视频目录内的四类核心文件均存在。Demo 只证明安装和输出契约，不证明下载链路或转写准确率。
+
+真实转写当前只对 **Apple Silicon macOS + MLX Whisper** 完成产品级验证。其他平台应先停在 Demo 和 `doctor`，不要让 Agent 自动安装不兼容的大模型运行时。
 
 ## Agent 快速安装
 
@@ -20,7 +36,7 @@ gh skill install roy-tong/bilibili-transcript-pipeline bilibili-transcript --age
 npx skills add roy-tong/bilibili-transcript-pipeline --skill bilibili-transcript -g -a codex -y
 ```
 
-Skill 负责判断参数和验收结果；首次真正转写前，按下文安装本地 CLI 运行时。
+Skill 负责判断参数和验收结果；首次使用先运行离线 Demo，首次真正转写前再按下文安装 MLX 运行时。
 
 这套流程从真实行业研究任务中抽象而来，但仓库不包含任何原始音频、视频、逐字稿、登录信息或个人研究数据。
 
@@ -48,7 +64,7 @@ Markdown + SRT + JSON + manifest
 
 临时音频默认在成功后删除；使用 `--keep-audio` 才会保留。写入磁盘的元数据会移除带签名、会过期的音频地址。
 
-## 安装
+## 安装真实转写运行时
 
 当前版本针对 Apple Silicon Mac 和 MLX Whisper 做了验证，需要 Python 3.9+，并需要 `ffmpeg` 或 macOS 自带的 `afconvert`。
 
@@ -135,6 +151,7 @@ bili-transcripts/
 | 输出 | 带时间戳 Markdown、SRT、完整 ASR JSON、单视频摘要和批次 manifest |
 | 写入与权限 | 只处理无需绕过访问控制的公开内容；默认删除临时音频；输出写入用户指定目录 |
 | 成功标准 | `doctor` 通过，manifest 中视频数正确，目标 Markdown/SRT/JSON 均存在 |
+| 首次成功 | `demo` 无网络、无 ASR 生成完整输出契约；之后才运行 `doctor` 与真实视频 |
 
 仓库中的 Skill 是 CLI 的自然语言入口。安装后可以说：
 
