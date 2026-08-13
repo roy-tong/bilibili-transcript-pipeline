@@ -26,7 +26,10 @@ bili-transcript demo --out-dir ./bili-transcript-demo
 
 使用 GitHub CLI：
 
+需要 GitHub CLI 2.90.0 或更高版本；`gh skill` 当前处于 Public Preview。若本地没有该子命令，请先升级 GitHub CLI。安装前可以先预览 Skill 内容：
+
 ```bash
+gh skill preview roy-tong/bilibili-transcript-pipeline bilibili-transcript
 gh skill install roy-tong/bilibili-transcript-pipeline bilibili-transcript --agent codex --scope user
 ```
 
