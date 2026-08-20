@@ -5,6 +5,7 @@
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-bilibili--transcript-111111)](skills/bilibili-transcript/SKILL.md)
 [![skills.sh](https://skills.sh/b/roy-tong/bilibili-transcript-pipeline)](https://skills.sh/roy-tong/bilibili-transcript-pipeline/bilibili-transcript)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/roy-tong/bilibili-transcript-pipeline/actions/workflows/tests.yml/badge.svg)](https://github.com/roy-tong/bilibili-transcript-pipeline/actions/workflows/tests.yml)
 
 ## 先验证输出，再安装大模型
 
