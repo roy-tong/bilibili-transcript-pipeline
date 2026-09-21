@@ -35,8 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=__version__)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    transcribe_parser = subparsers.add_parser("transcribe", help="process one or more URLs/BV ids")
-    transcribe_parser.add_argument("sources", nargs="+")
+    transcribe_parser = subparsers.add_parser(
+        "transcribe", help="process one or more URLs/BV ids/local media files"
+    )
+    transcribe_parser.add_argument(
+        "sources", nargs="+", help="Bilibili URLs/BV ids, or paths to local audio/video files"
+    )
     add_pipeline_options(transcribe_parser)
 
     batch_parser = subparsers.add_parser("batch", help="read URLs/BV ids from a text file")
@@ -98,6 +102,11 @@ def capabilities() -> dict:
             "converter_ready": converter_ok,
             "converter": converter,
             "asr_ready": mlx_available(),
+        },
+        "local_media": {
+            "description": "transcribe also accepts local audio/video file paths (m4a, mp3, wav, mp4, mov, aac, flac, ogg, webm)",
+            "network_required": False,
+            "source_file_always_kept": True,
         },
     }
 

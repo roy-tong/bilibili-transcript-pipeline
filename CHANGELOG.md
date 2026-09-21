@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-09-21
+
+- Added local media input: `transcribe` now accepts local audio/video file paths (m4a, mp3, wav, mp4, mov, aac, flac, ogg, webm) alongside Bilibili URLs/BV ids, routing them through the same normalize → MLX Whisper → Markdown/SRT/JSON contract. Source files are never deleted.
+- Added a best-effort duration probe (ffprobe/afinfo) for local media metadata.
+
 ## 0.2.2 — 2026-08-13
 
 - Added a cross-platform offline Demo that writes the complete output contract without network, media downloads, or ASR.

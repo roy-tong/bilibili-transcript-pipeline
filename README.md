@@ -105,6 +105,12 @@ bili-transcript transcribe BVxxxxxxxxxx BVyyyyyyyyyy --out-dir research-transcri
 bili-transcript batch examples/urls.txt
 ```
 
+转写本地音频/视频文件（访谈录音、播客等，支持 m4a/mp3/wav/mp4/mov/aac/flac/ogg/webm，可与 B 站链接混用；源文件永不删除）：
+
+```bash
+bili-transcript transcribe ~/recordings/interview-0912.m4a --out-dir local-transcripts
+```
+
 把中文语音直接译为英文：
 
 ```bash
