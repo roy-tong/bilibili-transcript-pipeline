@@ -56,18 +56,43 @@ def load_wav_16k_mono(path: Path) -> Any:
     """Load normalized PCM without making mlx-whisper invoke ffmpeg internally."""
     import numpy as np  # type: ignore
 
-    with wave.open(str(path), "rb") as wav:
-        channels = wav.getnchannels()
-        sample_rate = wav.getframerate()
-        sample_width = wav.getsampwidth()
-        if (channels, sample_rate, sample_width) != (1, 16000, 2):
-            raise ASRError(
-                "Expected 16 kHz mono int16 WAV; got channels={0}, rate={1}, width={2}".format(
-                    channels, sample_rate, sample_width
+    try:
+        with wave.open(str(path), "rb") as wav:
+            channels = wav.getnchannels()
+            sample_rate = wav.getframerate()
+            sample_width = wav.getsampwidth()
+            if (channels, sample_rate, sample_width) != (1, 16000, 2):
+                raise ASRError(
+                    "Expected 16 kHz mono int16 WAV; got channels={0}, rate={1}, width={2}".format(
+                        channels, sample_rate, sample_width
+                    )
                 )
-            )
-        frames = wav.readframes(wav.getnframes())
-    return np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+            frames = wav.readframes(wav.getnframes())
+        return np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+    except wave.Error as exc:
+        try:
+            from scipy.io import wavfile  # type: ignore
+        except ImportError as import_exc:
+            raise ASRError(
+                "Python wave cannot read this WAV ({0}), and scipy is not installed".format(exc)
+            ) from import_exc
+        try:
+            sample_rate, data = wavfile.read(str(path))
+        except Exception as scipy_exc:
+            raise ASRError("Could not read WAV with scipy: {0}".format(scipy_exc)) from exc
+        if sample_rate != 16000:
+            raise ASRError("Expected 16 kHz WAV; got rate={0}".format(sample_rate))
+        if getattr(data, "ndim", 1) != 1:
+            raise ASRError("Expected mono WAV; got shape={0}".format(getattr(data, "shape", None)))
+        if data.dtype == np.int16:
+            return data.astype(np.float32) / 32768.0
+        if np.issubdtype(data.dtype, np.integer):
+            info = np.iinfo(data.dtype)
+            scale = float(max(abs(info.min), info.max))
+            return data.astype(np.float32) / scale
+        if np.issubdtype(data.dtype, np.floating):
+            return data.astype(np.float32)
+        raise ASRError("Unsupported WAV dtype: {0}".format(data.dtype))
 
 
 def transcribe(
