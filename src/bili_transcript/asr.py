@@ -1,6 +1,5 @@
-"""MLX Whisper backend and reusable-result checks."""
+"""MLX Whisper backend, external backend dispatch and reusable-result checks."""
 
-import importlib.util
 import json
 import time
 import wave
@@ -8,7 +7,10 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 
-DEFAULT_MODEL = "mlx-community/whisper-large-v3-turbo"
+from .asr_backends import DEFAULT_MODELS, backend_available, transcribe_external
+
+
+DEFAULT_MODEL = DEFAULT_MODELS["mlx-whisper"]
 
 
 class ASRError(RuntimeError):
@@ -16,7 +18,7 @@ class ASRError(RuntimeError):
 
 
 def mlx_available() -> bool:
-    return importlib.util.find_spec("mlx_whisper") is not None
+    return backend_available("mlx-whisper")
 
 
 def runtime_config(
@@ -25,17 +27,24 @@ def runtime_config(
     task: str,
     word_timestamps: bool,
     initial_prompt: Optional[str],
+    backend: str = "mlx-whisper",
+    diarize: bool = False,
 ) -> Dict[str, Any]:
-    return {
-        "backend": "mlx-whisper",
+    config = {
+        "backend": backend,
         "model": model,
         "language": language or "auto",
         "task": task,
-        "condition_on_previous_text": False,
         "word_timestamps": word_timestamps,
         "initial_prompt": initial_prompt or "",
-        "hallucination_silence_threshold": 2.0 if word_timestamps else None,
+        "diarize": diarize,
     }
+    if backend == "mlx-whisper":
+        config.update({
+            "condition_on_previous_text": False,
+            "hallucination_silence_threshold": 2.0 if word_timestamps else None,
+        })
+    return config
 
 
 def reusable_result(path: Path, expected: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -102,14 +111,20 @@ def transcribe(
     task: str,
     word_timestamps: bool,
     initial_prompt: Optional[str],
+    backend: str = "mlx-whisper",
+    diarize: bool = False,
 ) -> Dict[str, Any]:
+    config = runtime_config(
+        model, language, task, word_timestamps, initial_prompt, backend, diarize
+    )
+    if backend != "mlx-whisper":
+        return transcribe_external(audio_path, config)
     if not mlx_available():
         raise ASRError(
             "mlx-whisper is not installed. Install this project with the [mlx] extra."
         )
     import mlx_whisper  # type: ignore
 
-    config = runtime_config(model, language, task, word_timestamps, initial_prompt)
     options: Dict[str, Any] = {
         "path_or_hf_repo": model,
         "verbose": False,

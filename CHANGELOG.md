@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — 2026-12-31
+
+- Added selectable `mlx-whisper`, official MacWhisper CLI (`mw`), and WhisperX backends via `--backend`, with backend-specific cache fingerprints and runtime discovery (including sibling executables next to the running Python interpreter).
+- Added optional speaker diarization (`--diarize`) and preserved speaker labels in Markdown and SRT outputs.
+- Fixed `doctor` exit code to require Python >= 3.9, an audio converter, and at least one available ASR backend.
+- Added offline backend tests and documented external runtime boundaries (MacWhisper Pro required for `json` output; WhisperX diarization requires pyannote model access / `HF_TOKEN`).
+
 ## 0.3.0 — 2026-09-21
 
 - Added local media input: `transcribe` now accepts local audio/video file paths (m4a, mp3, wav, mp4, mov, aac, flac, ogg, webm) alongside Bilibili URLs/BV ids, routing them through the same normalize → MLX Whisper → Markdown/SRT/JSON contract. Source files are never deleted.

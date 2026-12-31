@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from .asr import DEFAULT_MODEL, reusable_result, runtime_config, transcribe
+from .asr import reusable_result, runtime_config, transcribe
+from .asr_backends import BACKENDS, resolve_model
 from .audio import normalize_audio
 from .bilibili import BilibiliClient, public_metadata, safe_filename
 from .render import render_markdown, render_srt
@@ -24,13 +25,20 @@ LOCAL_MEDIA_SUFFIXES = {
 @dataclass
 class PipelineOptions:
     out_dir: Path
-    model: str = DEFAULT_MODEL
+    model: Optional[str] = None
     language: Optional[str] = "zh"
     task: str = "transcribe"
     word_timestamps: bool = False
     initial_prompt: Optional[str] = None
     keep_audio: bool = False
     force: bool = False
+    backend: str = "mlx-whisper"
+    diarize: bool = False
+
+    def __post_init__(self) -> None:
+        if self.backend not in BACKENDS:
+            raise ValueError("Unknown ASR backend: {0}".format(self.backend))
+        self.model = resolve_model(self.backend, self.model)
 
 
 def write_json(path: Path, payload: Any) -> None:
@@ -112,12 +120,14 @@ def process_local_file(
         options.task,
         options.word_timestamps,
         options.initial_prompt,
+        options.backend,
+        options.diarize,
     )
     result = None if options.force else reusable_result(asr_path, expected)
     if result is None:
         progress("Normalizing audio to 16 kHz mono WAV")
         converter = normalize_audio(media, wav_path, force=options.force)
-        progress("Running MLX Whisper: {0}".format(options.model))
+        progress("Running {0}: {1}".format(options.backend, options.model))
         result = transcribe(
             wav_path,
             options.model,
@@ -125,6 +135,8 @@ def process_local_file(
             options.task,
             options.word_timestamps,
             options.initial_prompt,
+            options.backend,
+            options.diarize,
         )
         result["_runtime"]["audio_converter"] = converter
         write_json(asr_path, result)
@@ -141,6 +153,8 @@ def process_local_file(
         "task": options.task,
         "language": options.language or "auto",
         "model": options.model,
+        "backend": options.backend,
+        "diarize": options.diarize,
         "outputs": {
             "metadata": str(job_dir / "metadata.json"),
             "asr_json": str(asr_path),
@@ -189,6 +203,8 @@ def process_one(
         options.task,
         options.word_timestamps,
         options.initial_prompt,
+        options.backend,
+        options.diarize,
     )
     result = None if options.force else reusable_result(asr_path, expected)
     if result is None:
@@ -198,7 +214,7 @@ def process_one(
         )
         progress("Normalizing audio to 16 kHz mono WAV")
         converter = normalize_audio(media_path, wav_path, force=options.force)
-        progress("Running MLX Whisper: {0}".format(options.model))
+        progress("Running {0}: {1}".format(options.backend, options.model))
         result = transcribe(
             wav_path,
             options.model,
@@ -206,6 +222,8 @@ def process_one(
             options.task,
             options.word_timestamps,
             options.initial_prompt,
+            options.backend,
+            options.diarize,
         )
         result["_runtime"]["audio_converter"] = converter
         write_json(asr_path, result)
@@ -222,6 +240,8 @@ def process_one(
         "task": options.task,
         "language": options.language or "auto",
         "model": options.model,
+        "backend": options.backend,
+        "diarize": options.diarize,
         "outputs": {
             "metadata": str(job_dir / "metadata.json"),
             "asr_json": str(asr_path),

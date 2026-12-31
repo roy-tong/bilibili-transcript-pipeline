@@ -5,7 +5,7 @@ description: Transcribe public Bilibili videos into timestamped Markdown, SRT su
 
 # Bilibili Transcript
 
-Use the repository's `bili-transcript` CLI as the single execution path. It fetches public video metadata and audio, normalizes audio, runs MLX Whisper locally, and writes reviewable outputs without persisting signed media URLs.
+Use the repository's `bili-transcript` CLI as the single execution path. It fetches public video metadata and audio, normalizes audio, runs a selectable local transcription backend, and writes reviewable outputs without persisting signed media URLs.
 
 The live runtime currently requires Apple Silicon macOS, Python 3.9+, public Bilibili network access, and ffmpeg or afconvert. The offline Demo works without network, media, or an ASR model after the base CLI is installed.
 
@@ -52,6 +52,9 @@ The live runtime currently requires Apple Silicon macOS, Python 3.9+, public Bil
 ## Choose Parameters
 
 - Default Chinese transcription: `--language zh --task transcribe`.
+- Backend selection: `--backend mlx-whisper` (default), `--backend macwhisper` (official `mw` CLI), or `--backend whisperx`.
+- Speaker labels: add `--diarize` with MacWhisper or WhisperX; the backend and its diarization model must support them. WhisperX diarization needs pyannote model access and `HF_TOKEN` in the environment.
+- External backend boundaries: MacWhisper `--format json` requires MacWhisper Pro and an `mw` CLI able to reach the MacWhisper app socket (sandboxed shells may block it). MacWhisper does not support `--task translate`. Run `bili-transcript doctor` to check runtime availability before promising a live run.
 - Automatic source-language detection: `--language auto`.
 - Speech-to-English translation: `--task translate`; clarify that this is Whisper translation, not human post-editing.
 - Proper nouns: pass a short `--initial-prompt` containing only relevant names and terms.

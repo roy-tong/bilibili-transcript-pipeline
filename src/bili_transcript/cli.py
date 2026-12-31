@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Iterable, List, Optional
 
 from . import __version__
-from .asr import DEFAULT_MODEL, mlx_available
+from .asr import mlx_available
+from .asr_backends import BACKENDS, backend_available
 from .audio import converter_status
 from .demo import run_demo
 from .pipeline import PipelineOptions, process_many
@@ -16,7 +17,9 @@ from .pipeline import PipelineOptions, process_many
 
 def add_pipeline_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--out-dir", default="bili-transcripts", help="output directory")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="MLX Whisper model or local path")
+    parser.add_argument("--model", default=None, help="backend model or local path (backend default when omitted)")
+    parser.add_argument("--backend", choices=BACKENDS, default="mlx-whisper")
+    parser.add_argument("--diarize", action="store_true", help="label speakers with MacWhisper or WhisperX")
     parser.add_argument("--language", default="zh", help="source language code, or auto")
     parser.add_argument(
         "--task", choices=("transcribe", "translate"), default="transcribe"
@@ -69,17 +72,23 @@ def read_sources(path: Path) -> List[str]:
 
 def run_doctor() -> int:
     converter_ok, converter = converter_status()
-    mlx_ok = mlx_available()
     checks = [
         (sys.version_info >= (3, 9), "Python", platform.python_version()),
         (converter_ok, "Audio converter", converter),
-        (mlx_ok, "MLX Whisper", "available" if mlx_ok else "missing"),
     ]
     for ok, name, detail in checks:
         print("{0} {1}: {2}".format("[OK]" if ok else "[MISSING]", name, detail))
+    available = []
+    for backend in BACKENDS:
+        ready = backend_available(backend)
+        if ready:
+            available.append(backend)
+        print("{0} ASR backend {1}: {2}".format(
+            "[OK]" if ready else "[MISSING]", backend, "available" if ready else "missing"
+        ))
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         print("[NOTE] The MLX backend is intended for Apple Silicon macOS.")
-    return 0 if all(item[0] for item in checks) else 1
+    return 0 if all(item[0] for item in checks) and bool(available) else 1
 
 
 def capabilities() -> dict:
@@ -102,6 +111,9 @@ def capabilities() -> dict:
             "converter_ready": converter_ok,
             "converter": converter,
             "asr_ready": mlx_available(),
+        },
+        "asr_backends": {
+            backend: {"available": backend_available(backend)} for backend in BACKENDS
         },
         "local_media": {
             "description": "transcribe also accepts local audio/video file paths (m4a, mp3, wav, mp4, mov, aac, flac, ogg, webm)",
@@ -137,6 +149,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
             initial_prompt=args.initial_prompt,
             keep_audio=args.keep_audio,
             force=args.force,
+            backend=args.backend,
+            diarize=args.diarize,
         )
         summaries = process_many(sources, options)
         print(json.dumps({"video_count": len(summaries), "outputs": summaries}, ensure_ascii=False, indent=2))
