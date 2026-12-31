@@ -21,7 +21,7 @@ bili-transcript demo --out-dir ./bili-transcript-demo
 
 成功标准：命令返回 `network_used: false`、`asr_used: false`，且 `bili-transcript-demo/manifest.json` 和单视频目录内的四类核心文件均存在。Demo 只证明安装和输出契约，不证明下载链路或转写准确率。
 
-真实转写当前只对 **Apple Silicon macOS + MLX Whisper** 完成产品级验证。其他平台应先停在 Demo 和 `doctor`，不要让 Agent 自动安装不兼容的大模型运行时。
+真实转写默认使用 **Apple Silicon macOS + MLX Whisper**。也可选 MacWhisper 官方 CLI 或 WhisperX 后端；首次使用仍应先运行离线 Demo 和 `doctor`，不要让 Agent 自动安装不兼容的大模型运行时。
 
 ## Agent 快速安装
 
@@ -84,6 +84,25 @@ bili-transcript doctor
 ```bash
 brew install ffmpeg
 ```
+
+## 可选转写后端
+
+默认后端是 `mlx-whisper`。MacWhisper 用户可在应用 Settings → Advanced 安装官方 `mw` CLI，然后复用其本地模型和说话人识别：
+
+```bash
+bili-transcript transcribe interview.m4a --backend macwhisper --diarize
+```
+
+WhisperX 适合需要词级对齐或说话人分离的批量任务：
+
+```bash
+pip install "bilibili-transcript-pipeline[whisperx] @ git+https://github.com/roy-tong/bilibili-transcript-pipeline.git"
+bili-transcript transcribe interview.m4a --backend whisperx --word-timestamps --diarize
+```
+
+WhisperX 默认使用 CPU / int8；可用 `BILI_WHISPERX_DEVICE` 和 `BILI_WHISPERX_COMPUTE_TYPE` 覆盖。WhisperX 说话人分离使用 pyannote 门控模型，需先在 Hugging Face 接受对应模型协议并设置 `HF_TOKEN` 环境变量。MacWhisper 后端不支持 Whisper 的 `--task translate`，应改用另外两个后端。
+
+运行边界：`mw` 的 `--format json` 输出需要 **MacWhisper Pro**，且 `mw` 通过本地 socket 与 MacWhisper 应用通信（沙箱内可能拦截 socket 连接）；WhisperX 的 `whisperx` 可执行文件优先从当前 Python 解释器同目录或 `PATH` 查找，也可用 `BILI_WHISPERX_CLI`（或 `BILI_MACWHISPER_CLI`）指定路径。真实外部后端首次接入时请先用一段短音频实测，离线测试只验证命令组装与结果解析契约。
 
 ## 使用
 

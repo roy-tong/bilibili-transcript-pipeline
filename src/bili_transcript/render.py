@@ -20,7 +20,10 @@ def clean_segments(result: Dict[str, Any]) -> Iterable[Dict[str, Any]]:
             continue
         start = max(0.0, float(segment.get("start") or 0))
         end = max(start + 0.001, float(segment.get("end") or start))
-        yield {"start": start, "end": end, "text": text}
+        item = {"start": start, "end": end, "text": text}
+        if segment.get("speaker"):
+            item["speaker"] = str(segment["speaker"])
+        yield item
 
 
 def render_markdown(metadata: Dict[str, Any], result: Dict[str, Any]) -> str:
@@ -45,10 +48,12 @@ def render_markdown(metadata: Dict[str, Any], result: Dict[str, Any]) -> str:
         "",
     ]
     for segment in clean_segments(result):
+        speaker = "{0}: ".format(segment["speaker"]) if segment.get("speaker") else ""
         lines.append(
-            "[{0} --> {1}] {2}".format(
+            "[{0} --> {1}] {2}{3}".format(
                 format_clock(segment["start"]),
                 format_clock(segment["end"]),
+                speaker,
                 segment["text"],
             )
         )
@@ -66,7 +71,8 @@ def render_srt(result: Dict[str, Any]) -> str:
                     format_clock(segment["start"], decimal_mark=","),
                     format_clock(segment["end"], decimal_mark=","),
                 ),
-                segment["text"],
+                ("{0}: {1}".format(segment["speaker"], segment["text"])
+                 if segment.get("speaker") else segment["text"]),
                 "",
             ]
         )
